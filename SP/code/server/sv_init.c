@@ -572,6 +572,26 @@ void SV_ChangeMaxClients( void ) {
 		}
 	}
 
+	// the queue tail pointer copied above points into oldClients, so
+	// re-point it at the new client array before freeing the old one
+	for ( i = 0 ; i < count ; i++ ) {
+		netchan_buffer_t *netbuf;
+
+		if ( svs.clients[i].state < CS_CONNECTED ) {
+			continue;
+		}
+
+		netbuf = svs.clients[i].netchan_start_queue;
+		if ( netbuf ) {
+			while ( netbuf->next ) {
+				netbuf = netbuf->next;
+			}
+			svs.clients[i].netchan_end_queue = &netbuf->next;
+		} else {
+			svs.clients[i].netchan_end_queue = &svs.clients[i].netchan_start_queue;
+		}
+	}
+
 	// free the old clients on the hunk
 	Hunk_FreeTempMemory( oldClients );
 
